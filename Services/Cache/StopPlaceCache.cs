@@ -27,20 +27,20 @@ namespace Services.Cache
 
         public async Task InitializeAsync(CancellationToken ct)
         {
-            if (Stops.Count!=0 && DateTime.UtcNow.Subtract(_lastPull).TotalDays < 7)
+            if (Stops.Count!=0 && DateTime.Now.Subtract(_lastPull).TotalDays < 7)
                 return;
 
             await _semaphore.WaitAsync(ct);
 
             try
             {
-                if (Stops.Count != 0 && DateTime.UtcNow.Subtract(_lastPull).TotalDays < 7)
+                if (Stops.Count != 0 && DateTime.Now.Subtract(_lastPull).TotalDays < 7)
                     return;
 
                 _logger.LogDebug("Подтягивание информации о остановках");
 
                 _stops = (await _client.GetAllStopsAsync(ct)).AsReadOnly();
-                _lastPull = DateTime.UtcNow;
+                _lastPull = DateTime.Now;
             }
             finally
             {
