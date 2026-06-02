@@ -145,19 +145,19 @@ public class CallbackHandler
             {
                 var chatId = callbackQuery.Message!.Chat.Id;
 
-                InlineKeyboardMarkup? inlineKeyboard;
+                InlineKeyboardMarkup? inlineKeyboard = new InlineKeyboardMarkup();
+                var updateButton = InlineKeyboardButton.WithCallbackData(
+                    text: "Обновить расписание",
+                    callbackData:$"{CallbackData.ShowRoute}{stop.Id}");
+                inlineKeyboard.AddButton(updateButton);
+
                 if (!await _favStopsService.CheckIsFavouriteStops(new FavExistRequest(chatId, stopId), ct))
                 {
                     var button = InlineKeyboardButton.WithCallbackData(
                     text: $"Добавить остановку {stop.Name} в избранное",
-
                     callbackData: $"{CallbackData.AddFav}{stop.Id}");
 
-                    inlineKeyboard = new InlineKeyboardMarkup(button);
-                }
-                else
-                {
-                    inlineKeyboard = null;
+                    inlineKeyboard.AddButton(button);
                 }
 
                 await _botClient.EditMessageText(

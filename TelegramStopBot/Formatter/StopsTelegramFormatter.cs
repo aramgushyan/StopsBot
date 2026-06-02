@@ -16,7 +16,8 @@ namespace TelegramStopBot.Logic
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine($" *Остановка*: {stopName}\n"
+            sb.AppendLine($"*Актуально на {DateTime.Now:HH:mm:ss}*\n"
+                + $"*Остановка*: {stopName}\n"
                 + $"*Направление:* {note}\n");
 
             foreach (var type in response.RouteTypes)
