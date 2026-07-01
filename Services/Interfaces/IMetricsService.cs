@@ -4,6 +4,7 @@ namespace Services.Interfaces;
 
 public interface IMetricsService
 {
+    Task InitializeAsync(CancellationToken ct);
     Task RecordMessageAsync(long userId, CancellationToken ct);
     void TrackUser(long userId);
     void LogEvent(long userId, string eventType, string? eventData = null);

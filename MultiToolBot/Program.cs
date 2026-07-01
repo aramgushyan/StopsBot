@@ -93,6 +93,10 @@ try
         var cache = scope.ServiceProvider.GetRequiredService<IStopPlaceCache>();
 
         await cache.InitializeAsync(CancellationToken.None);
+
+        var metrics = scope.ServiceProvider.GetRequiredService<MetricsService>();
+
+        await metrics.InitializeAsync(CancellationToken.None);
     }
 
     await host.RunAsync();

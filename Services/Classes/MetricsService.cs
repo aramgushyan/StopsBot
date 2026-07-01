@@ -31,6 +31,44 @@ public class MetricsService : IMetricsService
         });
     }
 
+    public async Task InitializeAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BusDbContext>();
+
+            var todayStart = DateTime.Today; // Локальная полночь
+            var tomorrowStart = todayStart.AddDays(1);
+
+            // Считаем запросы за сегодня в БД
+            var requests = await db.RequestLogs
+                .Where(l => l.LoggedAt >= todayStart && l.LoggedAt < tomorrowStart && l.EventType == "message")
+                .CountAsync(ct);
+
+            // Получаем уникальных пользователей за сегодня в БД
+            var users = await db.RequestLogs
+                .Where(l => l.LoggedAt >= todayStart && l.LoggedAt < tomorrowStart)
+                .Select(l => l.UserId)
+                .Distinct()
+                .ToListAsync(ct);
+
+            Interlocked.Exchange(ref _todayRequests, requests);
+
+            _todayUsers.Clear();
+            foreach (var u in users)
+            {
+                _todayUsers.TryAdd(u, 0);
+            }
+
+            _logger.LogInformation("Метрики успешно восстановлены после перезапуска. Запросов за сегодня: {Requests}, уникальных пользователей: {Users}", requests, users.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при восстановлении метрик после перезапуска");
+        }
+    }
+
     public ChannelReader<RequestLog> Reader => _channel.Reader;
 
     public async Task RecordMessageAsync(long userId, CancellationToken ct)
