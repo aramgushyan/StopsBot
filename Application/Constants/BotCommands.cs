@@ -15,5 +15,7 @@ namespace Application.Constants
         public const string DeleteFav = "/deletefav";
 
         public const string Contact = "/contact";
+
+        public const string Stats = "/stats";
     }
 }

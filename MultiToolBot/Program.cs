@@ -68,6 +68,10 @@ try
 
     builder.Services.AddScoped<IFavStopsService, FavStopsService>();
 
+    builder.Services.AddSingleton<MetricsService>();
+    builder.Services.AddSingleton<IMetricsService>(sp => sp.GetRequiredService<MetricsService>());
+    builder.Services.AddHostedService<MetricsWriterService>();
+
     builder.Services.AddScoped<CallbackHandler>();
 
     builder.Services.AddScoped<MessageHandler>();
@@ -82,6 +86,9 @@ try
 
     using (var scope = host.Services.CreateScope())
     {
+        var db = scope.ServiceProvider.GetRequiredService<BusDbContext>();
+
+        await db.Database.MigrateAsync(CancellationToken.None);
 
         var cache = scope.ServiceProvider.GetRequiredService<IStopPlaceCache>();
 

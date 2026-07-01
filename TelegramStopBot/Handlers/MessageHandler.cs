@@ -11,12 +11,14 @@ public class MessageHandler
     private readonly ITelegramBotClient _botClient;
     private readonly IStopService _stopService;
     private readonly IFavStopsService _favStopsService;
+    private readonly IMetricsService _metricsService;
 
-    public MessageHandler(ITelegramBotClient botClient, IStopService stopService, IFavStopsService favStopsService)
+    public MessageHandler(ITelegramBotClient botClient, IStopService stopService, IFavStopsService favStopsService, IMetricsService metricsService)
     {
         _botClient = botClient;
         _stopService = stopService;
         _favStopsService = favStopsService;
+        _metricsService = metricsService;
     }
 
     public async Task HandleMessageAsync(Message message, CancellationToken ct)
@@ -40,6 +42,7 @@ public class MessageHandler
             BotCommands.Favs => ShowFavStopsAsync(message.Chat.Id, CallbackData.ShowRoute, ct),
             BotCommands.DeleteFav => ShowFavStopsAsync(message.Chat.Id, CallbackData.DeleteFav, ct),
             BotCommands.Contact => _botClient.SendMessage(message.Chat.Id, "По всем вопросам обращайтесь к @zhong_ly."),
+            BotCommands.Stats => ShowStatsAsync(message.Chat.Id, ct),
             _ => ShowStopsAsync(text, CallbackData.ShowStop, message.Chat.Id, ct)
         };
 
@@ -102,5 +105,28 @@ public class MessageHandler
             text: $"Выберите остановку из списка ниже для {textReason}:",
             replyMarkup: inlineKeyboard,
             cancellationToken: ct);
+    }
+
+    private async Task ShowStatsAsync(long chatId, CancellationToken ct)
+    {
+        var todayMetrics = _metricsService.GetTodayMetrics();
+        var recentMetrics = await _metricsService.GetRecentMetricsAsync(7, ct);
+
+        var message = "Статистика бота\n\n";
+
+        message += $"Сегодня ({todayMetrics.Date:dd.MM.yyyy}):\n";
+        message += $"Запросов: {todayMetrics.RequestCount}\n";
+        message += $"Пользователей: {todayMetrics.UniqueUserCount}\n\n";
+
+        if (recentMetrics.Count != 0)
+        {
+            message += "Последние 7 дней:\n";
+            foreach (var m in recentMetrics)
+            {
+                message += $"{m.Date:dd.MM.yyyy} — {m.RequestCount} запросов, {m.UniqueUserCount} пользователей\n";
+            }
+        }
+
+        await _botClient.SendMessage(chatId, message, cancellationToken: ct);
     }
 }

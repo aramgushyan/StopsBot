@@ -1,8 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Domain.Entities;
+﻿using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
 namespace Infrastructure
@@ -10,6 +7,10 @@ namespace Infrastructure
     public class BusDbContext : DbContext
     {
         public DbSet<FavStops> FavStops { get; set; }
+
+        public DbSet<DailyMetric> DailyMetrics { get; set; }
+
+        public DbSet<RequestLog> RequestLogs { get; set; }
 
         public BusDbContext(DbContextOptions options) : base(options)
         { }
