@@ -1,5 +1,6 @@
 ﻿using FuzzySharp;
 using Services.Cache;
+using Services.Classes;
 using PermGorTrans.ApiClient;
 using PermGorTrans.ApiClient.Models;
 using System.Text;
@@ -16,7 +17,7 @@ namespace TelegramStopBot.Logic
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine($"*Актуально на {DateTime.Now:HH:mm:ss}*\n"
+            sb.AppendLine($"*Актуально на {PermTime.Now:HH:mm:ss}*\n"
                 + $"*Остановка*: {stopName}\n"
                 + $"*Направление:* {note}\n");
 

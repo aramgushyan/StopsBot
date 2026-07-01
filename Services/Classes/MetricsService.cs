@@ -7,6 +7,8 @@ using Services.Interfaces;
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 
+using static Services.Classes.PermTime;
+
 namespace Services.Classes;
 
 public class MetricsService : IMetricsService
@@ -23,7 +25,7 @@ public class MetricsService : IMetricsService
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
-        _currentDate = DateOnly.FromDateTime(DateTime.Now);
+        _currentDate = Today;
 
         _channel = Channel.CreateBounded<RequestLog>(new BoundedChannelOptions(500)
         {
@@ -38,17 +40,18 @@ public class MetricsService : IMetricsService
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<BusDbContext>();
 
-            var todayStart = DateTime.Today; // Локальная полночь
-            var tomorrowStart = todayStart.AddDays(1);
+            var _tz = TimeZoneInfo.FindSystemTimeZoneById("Asia/Yekaterinburg");
+            var todayUtcStart = TimeZoneInfo.ConvertTimeToUtc(Now.Date, _tz);
+            var tomorrowUtcStart = todayUtcStart.AddDays(1);
 
             // Считаем запросы за сегодня в БД
             var requests = await db.RequestLogs
-                .Where(l => l.LoggedAt >= todayStart && l.LoggedAt < tomorrowStart && l.EventType == "message")
+                .Where(l => l.LoggedAt >= todayUtcStart && l.LoggedAt < tomorrowUtcStart && l.EventType == "message")
                 .CountAsync(ct);
 
             // Получаем уникальных пользователей за сегодня в БД
             var users = await db.RequestLogs
-                .Where(l => l.LoggedAt >= todayStart && l.LoggedAt < tomorrowStart)
+                .Where(l => l.LoggedAt >= todayUtcStart && l.LoggedAt < tomorrowUtcStart)
                 .Select(l => l.UserId)
                 .Distinct()
                 .ToListAsync(ct);
@@ -73,14 +76,12 @@ public class MetricsService : IMetricsService
 
     public async Task RecordMessageAsync(long userId, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.Now);
-
-        if (today != _currentDate)
+        if (Today != _currentDate)
         {
             await FlushTodayAsync(ct);
             _todayUsers.Clear();
             Interlocked.Exchange(ref _todayRequests, 0);
-            _currentDate = today;
+            _currentDate = Today;
         }
 
         Interlocked.Increment(ref _todayRequests);
@@ -88,7 +89,7 @@ public class MetricsService : IMetricsService
 
         await _channel.Writer.WriteAsync(new RequestLog
         {
-            LoggedAt = DateTime.Now,
+            LoggedAt = DateTime.UtcNow,
             UserId = userId,
             EventType = "message"
         }, ct);
@@ -103,7 +104,7 @@ public class MetricsService : IMetricsService
     {
         _channel.Writer.TryWrite(new RequestLog
         {
-            LoggedAt = DateTime.Now,
+            LoggedAt = DateTime.UtcNow,
             UserId = userId,
             EventType = eventType,
             EventData = eventData

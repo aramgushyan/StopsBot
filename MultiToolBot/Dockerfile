@@ -43,7 +43,9 @@ WORKDIR /app
 
 USER root
 
-RUN apk add --no-cache krb5-libs
+RUN apk add --no-cache krb5-libs tzdata
+
+ENV TZ=Asia/Yekaterinburg
 
 COPY --from=publish /app/publish .
 RUN chmod +x /app/efbundle
